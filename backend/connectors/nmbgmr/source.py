@@ -14,6 +14,7 @@
 # limitations under the License.
 # ===============================================================================
 import os
+from typing import TYPE_CHECKING
 
 from backend import get_bool_env_variable
 from backend.connectors import NM_STATE_BOUNDING_POLYGON
@@ -43,6 +44,8 @@ from backend.source import (
     get_analyte_search_param,
     make_site_list,
 )
+if TYPE_CHECKING:
+    from build.lib.backend.record import SiteRecord
 
 
 # Set timeout to 15 minutes for analyte and water level requests since some sites have a large number of records and the NMBGMR API can be slow to respond.
@@ -112,7 +115,7 @@ class NMBGMRSiteSource(BaseSiteSource):
         return sites
 
 
-class NMBGMRAnalyteSource(BaseAnalyteSource):#
+class NMBGMRAnalyteSource(BaseAnalyteSource):
     def __init__(self):
         super().__init__(transformer=NMBGMRAnalyteTransformer())
 
@@ -190,15 +193,13 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
 
     def _extract_parameter_record(self, record, *args, **kw):
         record[PARAMETER_NAME] = DTW
-        record[PARAMETER_VALUE] = record["DepthToWaterBGS"]
+        record[PARAMETER_VALUE] = record["value"]
         record[PARAMETER_UNITS] = self.config.waterlevel_output_units
-        record[DT_MEASURED] = (record["DateMeasured"], record["TimeMeasured"])
-        record[SOURCE_PARAMETER_NAME] = "DepthToWaterBGS"
-        record[SOURCE_PARAMETER_UNITS] = record["DepthToWaterBGSUnits"]
-        # LevelStatus is the measurement-condition qualifier; PublicRelease is
-        # the release/approval flag.
-        record[APPROVAL_STATUS] = record.get("PublicRelease")
-        record[QUALIFIER] = record.get("LevelStatus")
+        record[DT_MEASURED] = record["datetime_measured"]
+        record[SOURCE_PARAMETER_NAME] = "parameter_name"
+        record[SOURCE_PARAMETER_UNITS] = "parameter_units"
+        record[APPROVAL_STATUS] = record["approval_status"]
+        record[QUALIFIER] = record["qualifier"]
         return record
 
     def _extract_terminal_record(self, records, position):
@@ -225,31 +226,46 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
     def _extract_source_parameter_units(self, records):
         return [r["DepthToWaterBGSUnits"] for r in records]
 
-    def get_records(self, site_record):
-        # if self.config.latest_water_level_only:
-        #     params = {"pointids": site_record.id}
-        #     url = _make_url("waterlevels/latest")
-        # else:
-        params = {"pointid": ",".join(make_site_list(site_record))}
-        # just use manual waterlevels temporarily
-        url = _make_url("waterlevels/manual")
+    def get_records(self, site_records: list[SiteRecord]) -> list[dict]:
+        """
+        Extracts water level records one-site-at-a-time.
+        Uses OcotilloAPI's OGC EDR /manual_waterlevels collection.
+        Data is returned as a CoverageJSON. Each range needs to be stitched together to form a complete time series.
+        If a 413: request too large error is encountered, the request should be split into smaller batches via datetime blocks.
 
-        paginated_records = self._execute_json_request(url, params, tag="", timeout=TIMEOUT)
+        Parameters
+        ----------
+        site_records : list[SiteRecord]
+            List of site records for which to extract water level data.
 
-        items = paginated_records["items"]
-        page = paginated_records["page"]
-        pages = paginated_records["pages"]
+        Returns
+        -------
+        list[dict]
+            List of water level records for the specified sites.
+        """
+        all_records = []
+        for site_record in site_records:
+            self.log(f"Fetching records for site: {site_record.id}")
+            url = _make_url(f"manual_waterlevels/{site_record.id}")
+            site_observation_records = self._execute_json_request(url, tag="", timeout=TIMEOUT)
 
-        while page < pages:
-            page += 1
-            params["page"] = page
+            # extract lists and then stitch them together to form a complete time series
+            datetimes = site_observation_records["coverages"][0]["domain"]["axes"]["t"]["values"]
+            water_levels = site_observation_records["coverages"][0]["ranges"]["groundwater level below ground surface"]["values"]
+            water_level_reasons = site_observation_records["coverages"][0]["ranges"]["reason for measurement"]["values"]
 
-            new_records = self._execute_json_request(url, params, tag="", timeout=TIMEOUT)
-            
-            items.extend(new_records["items"])
-            pages = new_records["pages"]
+            for dt, wl, reason in zip(datetimes, water_levels, water_level_reasons):
+                all_records.append({
+                    "id": site_record.id,
+                    "value": wl,
+                    "datetime_measured": dt,
+                    "parameter_units": "ft",
+                    "parameter_name": "groundwater level below ground surface",
+                    # approval_status: TODO
+                    "qualifier": reason
+                })
 
-        return items
+        return all_records
 
 
 # ============= EOF =============================================
