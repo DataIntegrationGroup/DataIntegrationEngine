@@ -499,6 +499,24 @@ products:
     sources:
       exclude: []
 
+  # pH is unitless: parameter_units and the earliest/latest units are empty.
+  - id: nm_ph_summary
+    parameter: ph
+    output_type: ogc_summary
+    title: "NM pH Summary"
+    description: "pH summary stats, all NM sources"
+    abstract: >-
+      Summary statistics for pH across all sources in New Mexico.
+      pH is unitless, so the parameter_units, earliest_units and latest_units fields are empty.
+      For each site it includes the minimum, maximum, mean, for the reporting period, as well as the date and value of the earliest and latest observations.
+      The summary is updated every month on the 25th.
+    keywords: ["ph", "summary statistics"]
+    schedule: "0 6 25 * *"
+    spatial_filter:
+      state: NM
+    sources:
+      exclude: []
+
   # Per-observation analyte time series, one product per analyte the other
   # analyte products already fetch. Shares the analyte cohort's source fetches.
   - id: nm_arsenic_timeseries
@@ -703,6 +721,24 @@ products:
       Each observation includes the date, site, and measured value.
       The time series is updated every month on the 25th.
     keywords: ["carbonate", "time series"]
+    schedule: "0 6 25 * *"
+    spatial_filter:
+      state: NM
+    sources:
+      exclude: []
+
+  # pH is unitless: parameter_units is empty.
+  - id: nm_ph_timeseries
+    parameter: ph
+    output_type: ogc_timeseries
+    title: "NM pH Time Series"
+    description: "Per-observation pH measurements, all NM sources"
+    abstract: >-
+      Per-observation pH measurements across all sources in New Mexico.
+      pH is unitless, so the parameter_units field is empty and no unit conversion is applied to source values.
+      Each observation includes the date, site, measured value, and the source's own parameter name and units.
+      The time series is updated every month on the 25th.
+    keywords: ["ph", "time series"]
     schedule: "0 6 25 * *"
     spatial_filter:
       state: NM
