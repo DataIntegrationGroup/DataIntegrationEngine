@@ -284,8 +284,7 @@ Sources are registered once in `orchestration/config/sources.yaml`: one entry pe
 `SOURCE_DICT` key in `backend/config.py`, with the `tags` the source writes to each
 feature's `source` property, an `abbreviation` and a full `name`. A feature's `source`
 matches a tag exactly or as `<tag>/<anything>` (`WQP/NWIS`). `tests/test_product_docs.py`
-checks the registry against `SOURCE_DICT` and, with `DIE_SAMPLE_PRODUCTS` set, against the
-`source` values in sample layers.
+checks the registry against `SOURCE_DICT`.
 
 ### §5.3 Schedule Strategy (MVP)
 
