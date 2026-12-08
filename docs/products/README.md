@@ -117,6 +117,100 @@ pairs of points, so a few outliers don't skew it. See [References](#references).
 | `mk_tau` | Kendall's tau, the strength and sign of the trend | | −1 to 1, null when `not enough data` |
 | `source_datastream_link` | Link to the raw source datastream, when the source has one (SensorThings sources) | | URL; field absent otherwise |
 
+## ogc_analyte_trend
+
+**Products:** `nm_arsenic_trend`, `nm_nitrate_trend`, `nm_fluoride_trend`,
+`nm_uranium_trend`, `nm_sulfate_trend`, `nm_chloride_trend`
+
+## ogc_basin_well_density
+
+**Products:** `nm_well_density_by_basin`
+
+## ogc_data_density
+
+**Products:** `nm_waterlevel_data_density`
+
+## ogc_depletion_projection
+
+**Products:** `nm_depletion_projection`
+
+## ogc_hardness
+
+**Products:** `nm_hardness`
+
+## ogc_ion_balance
+
+**Products:** `nm_ion_balance`
+
+## ogc_major_chemistry
+
+**Products:** `nm_major_chemistry`
+
+## ogc_mcl_exceedance
+
+**Products:** `nm_mcl_exceedance`
+
+## ogc_monitoring_recency
+
+**Products:** `nm_monitoring_recency`
+
+## ogc_pod_age_by_county
+
+**Products:** `nm_pod_age_by_county`
+
+## ogc_pod_age_points
+
+**Products:** `nm_pod_age_points`
+
+## ogc_sar
+
+**Products:** `nm_sar`
+
+## ogc_seasonal_amplitude
+
+**Products:** `nm_seasonal_amplitude`
+
+## ogc_summary
+
+**Products:** `nm_waterlevels_summary`, `nm_arsenic_summary`, `nm_tds_summary`,
+`nm_fluoride_summary`, `nm_uranium_summary`, `nm_nitrate_summary`,
+`nm_sulfate_summary`, `nm_chloride_summary`, `nm_calcium_summary`,
+`nm_magnesium_summary`, `nm_sodium_summary`, `nm_potassium_summary`,
+`nm_bicarbonate_summary`, `nm_carbonate_summary`
+
+## ogc_timeseries
+
+**Products:** `nm_waterlevels_timeseries`, `nm_arsenic_timeseries`,
+`nm_tds_timeseries`, `nm_fluoride_timeseries`, `nm_uranium_timeseries`,
+`nm_nitrate_timeseries`, `nm_sulfate_timeseries`, `nm_chloride_timeseries`,
+`nm_calcium_timeseries`, `nm_magnesium_timeseries`, `nm_sodium_timeseries`,
+`nm_potassium_timeseries`, `nm_bicarbonate_timeseries`,
+`nm_carbonate_timeseries`
+
+## ogc_water_type
+
+**Products:** `nm_water_type`
+
+## ogc_waterlevel_change
+
+**Products:** `nm_waterlevel_change`
+
+## ogc_waterlevel_status
+
+**Products:** `nm_waterlevel_status`
+
+## ogc_well_correlation
+
+**Products:** `nm_well_correlation`
+
+## ogc_well_density
+
+**Products:** `nm_well_density_by_county`
+
+## ogc_wqi
+
+**Products:** `nm_wqi`
+
 ## References
 
 - Mann, H. B. (1945). Nonparametric tests against trend. Econometrica, 13(3), 245–259. https://doi.org/10.2307/1907187
