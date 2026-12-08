@@ -330,6 +330,7 @@ products:
       Summary statistics for fluoride concentrations across all sources in New Mexico, measured in mg/L.
       For each site it includes the minimum, maximum, mean, for the reporting period, as well as the date and value of the earliest and latest observations.
       The summary is updated every month on the 25th.
+    keywords: ["fluoride", "summary statistics"]
     schedule: "0 6 25 * *"
     spatial_filter:
       state: NM
@@ -345,6 +346,7 @@ products:
       Summary statistics for uranium concentrations across all sources in New Mexico, measured in mg/L.
       For each site it includes the minimum, maximum, mean, for the reporting period, as well as the date and value of the earliest and latest observations.
       The summary is updated every month on the 25th.
+    keywords: ["uranium", "summary statistics"]
     schedule: "0 6 25 * *"
     spatial_filter:
       state: NM
