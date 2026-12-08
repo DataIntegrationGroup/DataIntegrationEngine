@@ -28,7 +28,7 @@ jobs:
       run: uv sync --extra dev
 
     - name: Install dagster (for the orchestration sensor tests)
-      run: uv pip install dagster
+      run: uv pip install dagster dagster-gcp
 
     - name: Lint with flake8
       run: |
