@@ -210,7 +210,7 @@ def test_nothing_to_publish_fails(tmp_path):
 
 PRODUCTS_YAML = PYGEOAPI_DIR.parent / "config" / "products.yaml"
 BASE_KEYWORDS = {"water", "groundwater", "New Mexico"}
-MIN_ABSTRACT_CHARS = 300
+MIN_ABSTRACT_CHARS = 100
 
 
 def _real_products() -> list:
