@@ -62,3 +62,39 @@ class TestSourceKeysCanonical:
         for entry in PARAMETER_SOURCE_MAP.values():
             for agency in entry["agencies"]:
                 assert agency in SOURCE_KEYS
+
+
+class TestParameterMapMatchesConnectorMappings:
+    @pytest.mark.parametrize(
+        "agency,mapping_name",
+        [
+            ("bor", "BOR_ANALYTE_MAPPING"),
+            ("nmbgmr_amp", "NMBGMR_ANALYTE_MAPPING"),
+            ("nmed_dwb", "DWB_ANALYTE_MAPPING"),
+            ("nmose_isc_seven_rivers", "ISC_SEVEN_RIVERS_ANALYTE_MAPPING"),
+            ("wqp", "WQP_ANALYTE_MAPPING"),
+        ],
+    )
+    def test_agency_listed_only_for_mapped_analytes(self, agency, mapping_name):
+        # An agency should fetch an analyte exactly when its connector maps it,
+        # so a remap (e.g. BOR "Cond" -> specific_conductance) can't leave the
+        # parameter map pointing at a source with no mapping.
+        from backend.connectors import mappings
+
+        # Known gaps, not yet resolved: ISC maps carbonate but carbonate
+        # products don't fetch from ISC.
+        known_gaps = {("nmose_isc_seven_rivers", "carbonate")}
+
+        mapping = getattr(mappings, mapping_name)
+        for parameter, analyte in mapping.items():
+            if (agency, parameter) in known_gaps:
+                continue
+            listed = agency in PARAMETER_SOURCE_MAP[parameter]["agencies"]
+            assert listed == (analyte is not None), (parameter, analyte)
+
+    def test_bor_cond_is_specific_conductance(self):
+        # RISE names BOR "Cond" "Specific Conductance" (umhos/cm, at 25 C).
+        from backend.connectors.mappings import BOR_ANALYTE_MAPPING
+
+        assert BOR_ANALYTE_MAPPING["specific_conductance"] == "Cond"
+        assert BOR_ANALYTE_MAPPING["conductivity"] is None
