@@ -45,6 +45,24 @@ class TestPassthroughAndSpecial:
         val, factor, warn = _c(conv, 500, "uS/cm", "", die="conductivity")
         assert val == 500.0 and factor == 1.0
 
+    @pytest.mark.parametrize("die", ["conductivity", "specific_conductance"])
+    @pytest.mark.parametrize(
+        "in_u",
+        [
+            "µS/cm",  # NMBGMR AMP (micro sign U+00B5)
+            "uS/cm",  # ISC Seven Rivers, WQP without a temperature basis
+            "uS/cm @25C",  # WQP at 25 C
+            "umho/cm",  # NMED DWB
+            "CM-1",  # NMED DWB
+            "umhos/cm",  # BOR RISE parameterUnit
+            "�mhos/cm",  # BOR RISE result units (micro sign garbled)
+        ],
+    )
+    def test_conductance_source_units_pass_through(self, conv, die, in_u):
+        # Units observed from every conductance source are all uS/cm-equivalent.
+        val, factor, warn = _c(conv, 500, in_u, "uS/cm", die=die)
+        assert (val, factor, warn) == (500.0, 1.0, "")
+
 
 class TestChemistryConversions:
     def test_mg_l_as_n_scales_to_no3(self, conv):
