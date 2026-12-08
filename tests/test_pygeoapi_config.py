@@ -309,7 +309,7 @@ def test_abstract_lists_sources_found_in_the_layer(tmp_path):
     product = {**_product("a"), "abstract": "One feature per well."}
     res = _render(tmp_path, [product], source_root=str(root))
     assert res["a"]["description"] == (
-        f"One feature per well. Sources: USGS NWIS, WQP. {gc.DOCS_POINTER}"
+        f"One feature per well. {gc.DOCS_POINTER} Sources: USGS NWIS, WQP."
     )
 
 
