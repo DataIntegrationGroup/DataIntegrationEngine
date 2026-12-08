@@ -232,6 +232,57 @@ class TestDumpTimeseriesCollection:
         assert "numberReturned" in result
 
 
+class TestUnitlessPH:
+    """pH has no units: config.analyte_output_units is "" for it. The empty
+    units must survive the GeoJSON dump and the GeoParquet write as empty
+    strings, not turn into nulls or drop the column."""
+
+    def test_summary_and_timeseries_keep_empty_units(self, tmp_path):
+        import pyarrow.parquet as pq
+
+        from backend.persisters.geodataframe import collection_to_geoparquet
+
+        summary = _make_summary_record(
+            parameter_name="ph", parameter_units="", latest_value=7.4, latest_units=""
+        )
+        obs = ParameterRecord(
+            {
+                "source": "nmbgmr_amp",
+                "id": "RA-1234",
+                "parameter_name": "ph",
+                "parameter_value": 7.4,
+                "parameter_units": "",
+                "date_measured": "2024-01-15",
+                "time_measured": "00:00:00",
+                "source_parameter_name": "pH",
+                "source_parameter_units": "",
+                "conversion_factor": 1.0,
+                "record_type": "analytes",
+            }
+        )
+        collections = {
+            "summary": dump_summary_collection(
+                str(tmp_path / "s.geojson"), [summary], {"id": "nm_ph_summary"}
+            ),
+            "timeseries": dump_timeseries_collection(
+                str(tmp_path / "t.geojson"),
+                [_make_site_record()],
+                [obs],
+                {"id": "nm_ph_timeseries"},
+            ),
+        }
+        for name, collection in collections.items():
+            props = collection["features"][0]["properties"]
+            assert props["parameter_name"] == "ph"
+            assert props["parameter_units"] == ""
+
+            out = tmp_path / f"{name}.parquet"
+            collection_to_geoparquet(collection, out)
+            assert pq.read_table(out).column("parameter_units").to_pylist() == [""]
+
+        assert collections["summary"]["features"][0]["properties"]["latest_units"] == ""
+
+
 def _make_chem_record(
     source, rid, analyte, value, units="mg/L", date="2024-05-01", well_depth=None
 ):
