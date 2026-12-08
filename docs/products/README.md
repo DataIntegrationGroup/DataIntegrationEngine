@@ -199,6 +199,7 @@ pairs of points, so a few outliers don't skew it. See [References](#references).
 - `nm_bicarbonate_summary`
 - `nm_carbonate_summary`
 - `nm_ph_summary`
+- `nm_silica_summary`
 
 ## ogc_timeseries
 
@@ -219,6 +220,7 @@ pairs of points, so a few outliers don't skew it. See [References](#references).
 - `nm_bicarbonate_timeseries`
 - `nm_carbonate_timeseries`
 - `nm_ph_timeseries`
+- `nm_silica_timeseries`
 
 ## ogc_water_type
 
