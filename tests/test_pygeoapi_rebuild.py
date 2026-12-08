@@ -1,8 +1,11 @@
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
-import dagster as dg
 import pytest
+
+# The sensor is orchestration code; skip where only the root package is
+# installed. CI installs dagster so these still run there.
+dg = pytest.importorskip("dagster")
 
 from orchestration import pygeoapi_rebuild
 from orchestration.pygeoapi_rebuild import build_rebuild_sensor
