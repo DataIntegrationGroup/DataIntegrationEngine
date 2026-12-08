@@ -555,6 +555,25 @@ products:
     sources:
       exclude: []
 
+  # Specific conductance is conductance at the standard 25 C: BOR "Cond", AMP
+  # and ISC lab conductivity, NMED DWB, and WQP results with a 25 C basis.
+  - id: nm_specific_conductance_summary
+    parameter: specific_conductance
+    output_type: ogc_summary
+    title: "NM Specific Conductance Summary"
+    description: "Specific conductance (at 25 C) summary stats, all NM sources"
+    abstract: >-
+      Summary statistics for specific conductance across all sources in New Mexico, measured in uS/cm at 25 degrees C.
+      Specific conductance here means readings reported at the standard 25 degrees C; other readings are in the conductivity summary.
+      For each site it includes the minimum, maximum, mean, for the reporting period, as well as the date and value of the earliest and latest observations.
+      The summary is updated every month on the 25th.
+    keywords: ["specific conductance", "conductivity", "summary statistics"]
+    schedule: "0 6 25 * *"
+    spatial_filter:
+      state: NM
+    sources:
+      exclude: []
+
   # Per-observation analyte time series, one product per analyte the other
   # analyte products already fetch. Shares the analyte cohort's source fetches.
   - id: nm_arsenic_timeseries
@@ -810,6 +829,23 @@ products:
       Each observation includes the date, site, and measured value.
       The time series is updated every month on the 25th.
     keywords: ["conductivity", "time series"]
+    schedule: "0 6 25 * *"
+    spatial_filter:
+      state: NM
+    sources:
+      exclude: []
+
+  - id: nm_specific_conductance_timeseries
+    parameter: specific_conductance
+    output_type: ogc_timeseries
+    title: "NM Specific Conductance Time Series"
+    description: "Per-observation specific conductance (at 25 C) measurements, all NM sources"
+    abstract: >-
+      Per-observation specific conductance measurements across all sources in New Mexico, measured in uS/cm at 25 degrees C.
+      Specific conductance here means readings reported at the standard 25 degrees C; other readings are in the conductivity time series.
+      Each observation includes the date, site, and measured value.
+      The time series is updated every month on the 25th.
+    keywords: ["specific conductance", "conductivity", "time series"]
     schedule: "0 6 25 * *"
     spatial_filter:
       state: NM
