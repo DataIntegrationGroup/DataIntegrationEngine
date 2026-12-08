@@ -46,8 +46,12 @@ abbreviation. This table mirrors `orchestration/config/sources.yaml`;
 
 ## ogc_waterlevel_trend
 
-**Products:** `nm_waterlevel_trends` (full record, the overall trend),
-`nm_waterlevel_trends_5yr`, `nm_waterlevel_trends_10yr`, `nm_waterlevel_trends_20yr`
+**Products:**
+
+- `nm_waterlevel_trends` (full record, the overall trend)
+- `nm_waterlevel_trends_5yr`
+- `nm_waterlevel_trends_10yr`
+- `nm_waterlevel_trends_20yr`
 
 One point feature per well that has depth-to-water measurements, labeled with
 the direction and rate of change of its water level.
@@ -119,8 +123,14 @@ pairs of points, so a few outliers don't skew it. See [References](#references).
 
 ## ogc_analyte_trend
 
-**Products:** `nm_arsenic_trend`, `nm_nitrate_trend`, `nm_fluoride_trend`,
-`nm_uranium_trend`, `nm_sulfate_trend`, `nm_chloride_trend`
+**Products:**
+
+- `nm_arsenic_trend`
+- `nm_nitrate_trend`
+- `nm_fluoride_trend`
+- `nm_uranium_trend`
+- `nm_sulfate_trend`
+- `nm_chloride_trend`
 
 ## ogc_basin_well_density
 
@@ -172,20 +182,41 @@ pairs of points, so a few outliers don't skew it. See [References](#references).
 
 ## ogc_summary
 
-**Products:** `nm_waterlevels_summary`, `nm_arsenic_summary`, `nm_tds_summary`,
-`nm_fluoride_summary`, `nm_uranium_summary`, `nm_nitrate_summary`,
-`nm_sulfate_summary`, `nm_chloride_summary`, `nm_calcium_summary`,
-`nm_magnesium_summary`, `nm_sodium_summary`, `nm_potassium_summary`,
-`nm_bicarbonate_summary`, `nm_carbonate_summary`
+**Products:**
+
+- `nm_waterlevels_summary`
+- `nm_arsenic_summary`
+- `nm_tds_summary`
+- `nm_fluoride_summary`
+- `nm_uranium_summary`
+- `nm_nitrate_summary`
+- `nm_sulfate_summary`
+- `nm_chloride_summary`
+- `nm_calcium_summary`
+- `nm_magnesium_summary`
+- `nm_sodium_summary`
+- `nm_potassium_summary`
+- `nm_bicarbonate_summary`
+- `nm_carbonate_summary`
 
 ## ogc_timeseries
 
-**Products:** `nm_waterlevels_timeseries`, `nm_arsenic_timeseries`,
-`nm_tds_timeseries`, `nm_fluoride_timeseries`, `nm_uranium_timeseries`,
-`nm_nitrate_timeseries`, `nm_sulfate_timeseries`, `nm_chloride_timeseries`,
-`nm_calcium_timeseries`, `nm_magnesium_timeseries`, `nm_sodium_timeseries`,
-`nm_potassium_timeseries`, `nm_bicarbonate_timeseries`,
-`nm_carbonate_timeseries`
+**Products:**
+
+- `nm_waterlevels_timeseries`
+- `nm_arsenic_timeseries`
+- `nm_tds_timeseries`
+- `nm_fluoride_timeseries`
+- `nm_uranium_timeseries`
+- `nm_nitrate_timeseries`
+- `nm_sulfate_timeseries`
+- `nm_chloride_timeseries`
+- `nm_calcium_timeseries`
+- `nm_magnesium_timeseries`
+- `nm_sodium_timeseries`
+- `nm_potassium_timeseries`
+- `nm_bicarbonate_timeseries`
+- `nm_carbonate_timeseries`
 
 ## ogc_water_type
 
