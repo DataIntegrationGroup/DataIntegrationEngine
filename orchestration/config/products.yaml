@@ -38,7 +38,7 @@ products:
     title: "NM Arsenic Summary"
     description: "Arsenic concentration summary stats, all NM sources"
     abstract: >-
-      Summary statistics for arsenic concentrations across all sources in New Mexico, measured in µg/L.
+      Summary statistics for arsenic concentrations across all sources in New Mexico, measured in mg/L.
       For each site it includes the minimum, maximum, mean, for the reporting period, as well as the date and value of the earliest and latest observations.
       The summary is updated every month on the 25th.
     keywords: ["arsenic", "summary statistics"]
@@ -330,6 +330,7 @@ products:
       Summary statistics for fluoride concentrations across all sources in New Mexico, measured in mg/L.
       For each site it includes the minimum, maximum, mean, for the reporting period, as well as the date and value of the earliest and latest observations.
       The summary is updated every month on the 25th.
+    keywords: ["fluoride", "summary statistics"]
     schedule: "0 6 25 * *"
     spatial_filter:
       state: NM
@@ -345,6 +346,7 @@ products:
       Summary statistics for uranium concentrations across all sources in New Mexico, measured in mg/L.
       For each site it includes the minimum, maximum, mean, for the reporting period, as well as the date and value of the earliest and latest observations.
       The summary is updated every month on the 25th.
+    keywords: ["uranium", "summary statistics"]
     schedule: "0 6 25 * *"
     spatial_filter:
       state: NM
@@ -831,7 +833,7 @@ products:
     title: "NM Sodium Adsorption Ratio"
     description: "Per-well sodium adsorption ratio and irrigation hazard class, all NM sources"
     abstract: >-
-      Per-well sodium adsorption ratio Na/sqrt((Ca+Mg)/2), meq) and USDA irrigation hazard class, across all sources in New Mexico.
+      Per-well sodium adsorption ratio (Na/sqrt((Ca+Mg)/2), in meq/L) and USDA irrigation hazard class, across all sources in New Mexico.
       Updated monthly on the 25th.
     keywords: ["sodium adsorption ratio", "sar", "irrigation hazard", "water quality"]
     schedule: "0 6 25 * *"
