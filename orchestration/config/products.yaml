@@ -517,6 +517,24 @@ products:
     sources:
       exclude: []
 
+  # Silica is reported as SiO2 by every source (BOR/ISC "SiO2", WQP/USGS
+  # "Silica" as SiO2), in mg/L, so no Si -> SiO2 conversion is needed.
+  - id: nm_silica_summary
+    parameter: silica
+    output_type: ogc_summary
+    title: "NM Silica Summary"
+    description: "Silica (as SiO2) concentration summary stats, all NM sources"
+    abstract: >-
+      Summary statistics for silica concentrations across all sources in New Mexico, measured in mg/L as SiO2.
+      For each site it includes the minimum, maximum, mean, for the reporting period, as well as the date and value of the earliest and latest observations.
+      The summary is updated every month on the 25th.
+    keywords: ["silica", "summary statistics"]
+    schedule: "0 6 25 * *"
+    spatial_filter:
+      state: NM
+    sources:
+      exclude: []
+
   # Per-observation analyte time series, one product per analyte the other
   # analyte products already fetch. Shares the analyte cohort's source fetches.
   - id: nm_arsenic_timeseries
@@ -739,6 +757,22 @@ products:
       Each observation includes the date, site, measured value, and the source's own parameter name and units.
       The time series is updated every month on the 25th.
     keywords: ["ph", "time series"]
+    schedule: "0 6 25 * *"
+    spatial_filter:
+      state: NM
+    sources:
+      exclude: []
+
+  - id: nm_silica_timeseries
+    parameter: silica
+    output_type: ogc_timeseries
+    title: "NM Silica Time Series"
+    description: "Per-observation silica (as SiO2) concentration measurements, all NM sources"
+    abstract: >-
+      Per-observation silica concentration measurements across all sources in New Mexico, measured in mg/L as SiO2.
+      Each observation includes the date, site, and measured value.
+      The time series is updated every month on the 25th.
+    keywords: ["silica", "time series"]
     schedule: "0 6 25 * *"
     spatial_filter:
       state: NM
