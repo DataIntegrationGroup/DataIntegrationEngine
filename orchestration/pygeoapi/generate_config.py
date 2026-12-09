@@ -142,8 +142,8 @@ def layer_sources(counts: dict[str, int], abbreviations: dict[str, str], pid: st
 
 
 def collection_description(product: dict, sources: Optional[list[str]]) -> str:
-    """pygeoapi description: the abstract, its sources and the data-dictionary
-    pointer, or the one-line description for products without an abstract."""
+    """pygeoapi description: the abstract, the data-dictionary pointer and its
+    sources, or the one-line description for products without an abstract."""
     abstract = product.get("abstract")
     if not abstract:
         return product["description"]
@@ -151,7 +151,6 @@ def collection_description(product: dict, sources: Optional[list[str]]) -> str:
     parts.append(DOCS_POINTER)
     if sources:
         parts.append(f"Sources: {', '.join(sources)}.")
-    
     return " ".join(parts)
 
 
