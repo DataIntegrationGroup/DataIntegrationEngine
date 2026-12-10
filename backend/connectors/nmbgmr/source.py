@@ -88,13 +88,10 @@ class NMBGMRSiteSource(BaseSiteSource):
             self.collection = "manual_waterlevels"
         else:
             self.collection = "water_chemistry"
-        print(123)
         try:
             resp = self._execute_json_request(
                 _make_url(self.collection)
             )
-            print(resp)
-            print(123)
             return bool(resp)
         except Exception:
             return False
