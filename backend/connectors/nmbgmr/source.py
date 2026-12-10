@@ -198,16 +198,16 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
         return [
             r
             for r in records
-            if r["value"] is not None and r["datetime_measured"] is not None
+            if r["og_value"] is not None and r["datetime_measured"] is not None
         ]
 
     def _extract_parameter_record(self, record, *args, **kw):
         record[PARAMETER_NAME] = DTW
-        record[PARAMETER_VALUE] = record["value"]
+        record[PARAMETER_VALUE] = record["og_value"]
         record[PARAMETER_UNITS] = self.config.waterlevel_output_units
         record[DT_MEASURED] = record["datetime_measured"]
-        record[SOURCE_PARAMETER_NAME] = record["parameter_name"]
-        record[SOURCE_PARAMETER_UNITS] = record["parameter_units"]
+        record[SOURCE_PARAMETER_NAME] = record["og_parameter_name"]
+        record[SOURCE_PARAMETER_UNITS] = record["og_parameter_units"]
         # approval status not implemented and reported yet
         record[APPROVAL_STATUS] = None
         record[QUALIFIER] = record["qualifier"]
@@ -216,26 +216,26 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
     def _extract_terminal_record(self, records, position):
         record = get_terminal_record(records, "datetime_measured", position=position)
         return {
-            "value": record["value"],
+            "value": record["og_value"],
             "datetime": record["datetime_measured"],
-            "source_parameter_units": record["parameter_units"],
-            "source_parameter_name": record["parameter_name"],
+            "source_parameter_units": record["og_parameter_units"],
+            "source_parameter_name": record["og_parameter_name"],
         }
 
     def _extract_parameter_dates(self, records: list) -> list:
         return [r["datetime_measured"] for r in records]
 
     def _extract_source_parameter_results(self, records):
-        return [r["value"] for r in records]
+        return [r["og_value"] for r in records]
 
     def _extract_site_records(self, records, site_record):
         return [ri for ri in records if ri["id"] == site_record.id]
 
     def _extract_source_parameter_names(self, records):
-        return [r["parameter_name"] for r in records]
+        return [r["og_parameter_name"] for r in records]
 
     def _extract_source_parameter_units(self, records):
-        return [r["parameter_units"] for r in records]
+        return [r["og_parameter_units"] for r in records]
 
     def get_records(self, site_records: list[SiteRecord]) -> list[dict]:
         """
@@ -271,10 +271,10 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
             for dt, water_level, reason in zip(datetimes, water_levels, water_level_reasons):
                 all_records.append({
                     "id": site_record.id,
-                    "value": water_level,
+                    "og_value": water_level,
                     "datetime_measured": dt,
-                    "parameter_units": "ft",
-                    "parameter_name": "groundwater level below ground surface",
+                    "og_parameter_units": "ft",
+                    "og_parameter_name": "groundwater level below ground surface",
                     # approval_status: TODO
                     "qualifier": reason
                 })
