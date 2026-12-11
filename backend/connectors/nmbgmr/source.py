@@ -69,7 +69,7 @@ def _make_url(collection :str) -> str:
     str
         The URL for the specified collection.
     """
-    if os.getenv("IS_TESTING_ENV"):
+    if os.getenv("IS_TESTING_ENV") == "1":
         url = f"http://localhost:8000/ogcapi/collections/{collection}"
     else:
         url = f"https://ocotillo-api.newmexicowaterdata.org/ogcapi/collections/{collection}"
