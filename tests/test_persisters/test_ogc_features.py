@@ -22,6 +22,7 @@ def _make_summary_record(
     parameter_units="ft",
     latest_value=220.0,
     latest_units="ft",
+    earliest_units="ft",
 ):
     return SummaryRecord(
         {
@@ -46,7 +47,7 @@ def _make_summary_record(
             "earliest_date": "1990-01-01",
             "earliest_time": "00:00:00",
             "earliest_value": 200.0,
-            "earliest_units": "ft",
+            "earliest_units": earliest_units,
             "latest_date": "2024-01-01",
             "latest_time": "00:00:00",
             "latest_value": latest_value,
@@ -237,14 +238,38 @@ class TestUnitlessPH:
     units must survive the GeoJSON dump and the GeoParquet write as empty
     strings, not turn into nulls or drop the column."""
 
-    def test_summary_and_timeseries_keep_empty_units(self, tmp_path):
+    def test_summary_keeps_empty_units(self, tmp_path):
         import pyarrow.parquet as pq
 
         from backend.persisters.geodataframe import collection_to_geoparquet
 
         summary = _make_summary_record(
-            parameter_name="ph", parameter_units="", latest_value=7.4, latest_units=""
+            parameter_name="ph",
+            parameter_units="",
+            latest_value=7.4,
+            latest_units="",
+            earliest_units="",
         )
+        collection = dump_summary_collection(
+            str(tmp_path / "s.geojson"), [summary], {"id": "nm_ph_summary"}
+        )
+        props = collection["features"][0]["properties"]
+        assert props["parameter_name"] == "ph"
+        assert props["parameter_units"] == ""
+        assert props["earliest_units"] == ""
+        assert props["latest_units"] == ""
+
+        out = tmp_path / "summary.parquet"
+        collection_to_geoparquet(collection, out)
+        table = pq.read_table(out)
+        for column in ("parameter_units", "earliest_units", "latest_units"):
+            assert table.column(column).to_pylist() == [""]
+
+    def test_timeseries_keeps_empty_units(self, tmp_path):
+        import pyarrow.parquet as pq
+
+        from backend.persisters.geodataframe import collection_to_geoparquet
+
         obs = ParameterRecord(
             {
                 "source": "nmbgmr_amp",
@@ -260,27 +285,19 @@ class TestUnitlessPH:
                 "record_type": "analytes",
             }
         )
-        collections = {
-            "summary": dump_summary_collection(
-                str(tmp_path / "s.geojson"), [summary], {"id": "nm_ph_summary"}
-            ),
-            "timeseries": dump_timeseries_collection(
-                str(tmp_path / "t.geojson"),
-                [_make_site_record()],
-                [obs],
-                {"id": "nm_ph_timeseries"},
-            ),
-        }
-        for name, collection in collections.items():
-            props = collection["features"][0]["properties"]
-            assert props["parameter_name"] == "ph"
-            assert props["parameter_units"] == ""
+        collection = dump_timeseries_collection(
+            str(tmp_path / "t.geojson"),
+            [_make_site_record()],
+            [obs],
+            {"id": "nm_ph_timeseries"},
+        )
+        props = collection["features"][0]["properties"]
+        assert props["parameter_name"] == "ph"
+        assert props["parameter_units"] == ""
 
-            out = tmp_path / f"{name}.parquet"
-            collection_to_geoparquet(collection, out)
-            assert pq.read_table(out).column("parameter_units").to_pylist() == [""]
-
-        assert collections["summary"]["features"][0]["properties"]["latest_units"] == ""
+        out = tmp_path / "timeseries.parquet"
+        collection_to_geoparquet(collection, out)
+        assert pq.read_table(out).column("parameter_units").to_pylist() == [""]
 
 
 def _make_chem_record(
