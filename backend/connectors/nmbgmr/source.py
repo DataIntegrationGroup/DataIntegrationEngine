@@ -13,7 +13,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # ===============================================================================
+from dotenv import load_dotenv
 import os
+from typing import TYPE_CHECKING
 
 from backend import get_bool_env_variable
 from backend.connectors import NM_STATE_BOUNDING_POLYGON
@@ -43,6 +45,8 @@ from backend.source import (
     get_analyte_search_param,
     make_site_list,
 )
+if TYPE_CHECKING:
+    from backend.record import SiteRecord
 
 
 # Set timeout to 15 minutes for analyte and water level requests since some sites have a large number of records and the NMBGMR API can be slow to respond.
@@ -50,12 +54,26 @@ from backend.source import (
 # Instead, catch timeout and other exceptions and retry the request up to 7 times with a delay between retries.
 
 TIMEOUT=15*60
+load_dotenv()
 
-def _make_url(endpoint):
-    if os.getenv("DEBUG") == "1":
-        url = f"http://localhost:8000/latest/{endpoint}"
+def _make_url(collection :str) -> str:
+    """
+    Make a URL for the specified collection in the OcotilloAPI OGC API collections.
+
+    Parameters
+    ----------
+    collection : str
+        The name of the collection for which to make the URL.
+
+    Returns
+    -------
+    str
+        The URL for the specified collection.
+    """
+    if os.getenv("IS_TESTING_ENV") == "1":
+        url = f"http://localhost:8000/ogcapi/collections/{collection}"
     else:
-        url = f"https://ampapidev-dot-waterdatainitiative-271000.appspot.com/latest/{endpoint}"
+        url = f"https://ocotillo-api.newmexicowaterdata.org/ogcapi/collections/{collection}"
     return url
 
 
@@ -67,52 +85,45 @@ class NMBGMRSiteSource(BaseSiteSource):
         super().__init__(transformer=NMBGMRSiteTransformer())
 
     def health(self):
+        # because the config is no longer instantiated with the 
+        # collection it needs to be evaluated in each method
+        if self.config.parameter.lower() == "waterlevels":
+            self.collection = "manual_waterlevels"
+        else:
+            self.collection = "water_chemistry"
         try:
             resp = self._execute_json_request(
-                _make_url("locations"), tag="features", params={"limit": 1}
+                _make_url(self.collection)
             )
             return bool(resp)
         except Exception:
             return False
 
     def get_records(self):
-        config = self.config
-        params = {"site_type": "Groundwater other than spring (well)", "expand": False}
-        if config.has_bounds():
-            params["wkt"] = config.bounding_wkt()
+        params = {}
 
-        if not config.sites_only:
+        if self.config.parameter.lower() == "waterlevels":
+            self.collection = "manual_waterlevels"
+            params["parameter-name"] = "groundwater level below ground surface,groundwater level reason"
+        else:
+            self.collection = "water_chemistry"
+            
+            # TODO: map the analyte parameter to the corresponding /water_chemistry
+            # EDR analyte and its qualifier
+            params["parameter"] = get_analyte_search_param(
+                self.config.parameter, NMBGMR_ANALYTE_MAPPING
+            )
+            
 
-            if config.parameter.lower() != "waterlevels":
-                params["parameter"] = get_analyte_search_param(
-                    config.parameter, NMBGMR_ANALYTE_MAPPING
-                )
-            else:
-                params["parameter"] = "Manual groundwater levels"
+        """
+        Developer's notes
 
+        - The OcotilloAPI OGC EDR returns a FeatureCollection of GeoJSONs with no pagination
+        - If we run into a 413: request too large error in the future, we'll need to use tiles to cover New Mexico via the bbox query parameter.
+        """
         sites = self._execute_json_request(
-            _make_url("locations"), params, tag="features", timeout=TIMEOUT
+            _make_url(f"{self.collection}/locations"), params, tag="features", timeout=TIMEOUT
         )
-
-        if not config.sites_only:
-            for site in sites:
-                if get_bool_env_variable("IS_TESTING_ENV"):
-                    self.log(
-                        f"Skipping well data for {site['properties']['point_id']} for testing"
-                    )
-                    site["properties"]["formation"] = None
-                    site["properties"]["well_depth"] = None
-                    site["properties"]["well_depth_units"] = FEET
-                else:
-                    self.log(f"Obtaining well data for {site['properties']['point_id']}")
-                    well_data = self._execute_json_request(
-                        _make_url("wells"),
-                        params={"pointid": site["properties"]["point_id"]},
-                        tag="",
-                    )
-                    site["properties"]["formation"] = well_data["formation"]
-                    site["properties"]["well_depth"] = well_data["well_depth_ftbgs"]
-                    site["properties"]["well_depth_units"] = FEET
 
         return sites
 
@@ -185,76 +196,114 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
     def __init__(self):
         super().__init__(transformer=NMBGMRWaterLevelTransformer())
 
-    def _clean_records(self, records):
+    def _clean_records(self, records: list[dict]) -> list[dict]:
         # remove records with no depth to water value
         return [
             r
             for r in records
-            if r["DepthToWaterBGS"] is not None and r["DateMeasured"] is not None
+            if r["og_value"] is not None and r["datetime_measured"] is not None
         ]
 
     def _extract_parameter_record(self, record, *args, **kw):
         record[PARAMETER_NAME] = DTW
-        record[PARAMETER_VALUE] = record["DepthToWaterBGS"]
+        record[PARAMETER_VALUE] = record["og_value"]
         record[PARAMETER_UNITS] = self.config.waterlevel_output_units
-        record[DT_MEASURED] = (record["DateMeasured"], record["TimeMeasured"])
-        record[SOURCE_PARAMETER_NAME] = "DepthToWaterBGS"
-        record[SOURCE_PARAMETER_UNITS] = record["DepthToWaterBGSUnits"]
-        # LevelStatus is the measurement-condition qualifier; PublicRelease is
-        # the release/approval flag.
-        record[APPROVAL_STATUS] = record.get("PublicRelease")
-        record[QUALIFIER] = record.get("LevelStatus")
+        record[DT_MEASURED] = record["datetime_measured"]
+        record[SOURCE_PARAMETER_NAME] = record["og_parameter_name"]
+        record[SOURCE_PARAMETER_UNITS] = record["og_parameter_units"]
+        # approval status not implemented and reported yet
+        record[APPROVAL_STATUS] = record["og_approval_status"]
+        record[QUALIFIER] = record["og_qualifier"]
         return record
 
     def _extract_terminal_record(self, records, position):
-        record = get_terminal_record(records, "DateMeasured", position=position)
+        record = get_terminal_record(records, "datetime_measured", position=position)
         return {
-            "value": record["DepthToWaterBGS"],
-            "datetime": (record["DateMeasured"], record["TimeMeasured"]),
-            "source_parameter_units": record["DepthToWaterBGSUnits"],
-            "source_parameter_name": "DepthToWaterBGS",
+            "value": record["og_value"],
+            "datetime": record["datetime_measured"],
+            "source_parameter_units": record["og_parameter_units"],
+            "source_parameter_name": record["og_parameter_name"],
         }
 
     def _extract_parameter_dates(self, records: list) -> list:
-        return [(r["DateMeasured"], r["TimeMeasured"]) for r in records]
+        return [r["datetime_measured"] for r in records]
 
     def _extract_source_parameter_results(self, records):
-        return [r["DepthToWaterBGS"] for r in records]
+        return [r["og_value"] for r in records]
 
     def _extract_site_records(self, records, site_record):
-        return [ri for ri in records if ri["PointID"] == site_record.id]
+        return [ri for ri in records if ri["id"] == site_record.id]
 
     def _extract_source_parameter_names(self, records):
-        return ["DepthToWaterBGS" for r in records]
+        return [r["og_parameter_name"] for r in records]
 
     def _extract_source_parameter_units(self, records):
-        return [r["DepthToWaterBGSUnits"] for r in records]
+        return [r["og_parameter_units"] for r in records]
 
-    def get_records(self, site_record):
-        # if self.config.latest_water_level_only:
-        #     params = {"pointids": site_record.id}
-        #     url = _make_url("waterlevels/latest")
-        # else:
-        params = {"pointid": ",".join(make_site_list(site_record))}
-        # just use manual waterlevels temporarily
-        url = _make_url("waterlevels/manual")
+    def get_records(self, site_records: list[SiteRecord]) -> list[dict]:
+        """
+        Extracts water level records one-site-at-a-time.
+        Uses OcotilloAPI's OGC EDR /manual_waterlevels collection.
+        Data is returned as a CoverageJSON. Each range needs to be stitched together to form a complete time series.
+        If a 413: request too large error is encountered, the request should be split into smaller batches via datetime blocks.
 
-        paginated_records = self._execute_json_request(url, params, tag="", timeout=TIMEOUT)
+        Parameters
+        ----------
+        site_records : list[SiteRecord]
+            List of site records for which to extract water level data.
 
-        items = paginated_records["items"]
-        page = paginated_records["page"]
-        pages = paginated_records["pages"]
+        Returns
+        -------
+        list[dict]
+            List of water level records for the specified sites.
+        """
+        all_records = []
+        if not isinstance(site_records, list):
+             site_records = [site_records]
+        for site_record in site_records:
+            # groundwater levels need to be extracted one site at a time
+            # while slow it's not a big concern because this is run at night on a regaular
+            # cadence via orchestration
+            self.log(f"Fetching records for site: {site_record.id}")
+            url = _make_url(f"manual_waterlevels/locations/{site_record.id}")
 
-        while page < pages:
-            page += 1
-            params["page"] = page
+            site_observation_records = self._execute_json_request(url, tag="", timeout=TIMEOUT, allow_empty=True)
 
-            new_records = self._execute_json_request(url, params, tag="", timeout=TIMEOUT)
-            
-            items.extend(new_records["items"])
-            pages = new_records["pages"]
+            if site_observation_records is None:
+                """
+                Developer's note
 
-        return items
+                Querying /collections/manual_waterlevels/locations grabs wells
+                if and only if they have manual waterlevels. This means that
+                every single well (site_record) must have coverages. That being
+                said, if there is no data for a location (which can't, or at
+                least shouldn't, be the case), the
+                /collections/manual_waterlevels/locations/{locId} endpoint
+                should return a 204 status code.
+
+                _execute_json_request returns None if the status code is 204
+                """
+                self.warn(f"No data for site {site_record.id} (204 No Content)")
+                continue
+
+            # extract lists and then stitch them together to form a complete time series
+            datetimes = site_observation_records["coverages"][0]["domain"]["axes"]["t"]["values"]
+            water_levels = site_observation_records["coverages"][0]["ranges"]["groundwater level below ground surface"]["values"]
+            water_level_reasons = site_observation_records["coverages"][0]["ranges"]["groundwater level reason"]["values"]
+
+            for dt, water_level, reason in zip(datetimes, water_levels, water_level_reasons):
+                all_records.append({
+                    "id": site_record.id,
+                    "og_value": water_level,
+                    "datetime_measured": dt,
+                    "og_parameter_units": "ft",
+                    "og_parameter_name": "groundwater level below ground surface",
+                    # approval_status: TODO
+                    "og_approval_status": None,
+                    "og_qualifier": reason
+                })
+
+        return all_records
 
 
 # ============= EOF =============================================

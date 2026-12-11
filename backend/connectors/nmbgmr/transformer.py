@@ -25,22 +25,88 @@ class NMBGMRSiteTransformer(SiteTransformer):
         props = record["properties"]
         rec = {
             "source": "NMBGMR",
-            "id": props["point_id"],
-            "name": props["point_id"],
+            "id": record["id"],
+            "name": props["name"],
             "latitude": record["geometry"]["coordinates"][1],
             "longitude": record["geometry"]["coordinates"][0],
-            "elevation": record["geometry"]["coordinates"][2],
+            "elevation": props["ground_surface_elevation"],
             "elevation_units": "m",
-            "horizontal_datum": props["lonlat_datum"],
-            "vertical_datum": props["altitude_datum"],
-            "usgs_site_id": props["site_id"],
-            "alternate_site_id": props["alternate_site_id"],
-            "formation": props.get("formation", ""),
+            "horizontal_datum": "WGS84",
+            "vertical_datum": props["vertical_datum"],
+            "usgs_site_id": self.get_usgs_site_id(props.get("alternate_ids", [])),
+            "alternate_site_id": self.get_alternate_site_id(props.get("alternate_ids", [])),
+            "formation": self.get_formation(props.get("formation", {})),
             "well_depth": props.get("well_depth", ""),
             "well_depth_units": props.get("well_depth_units", ""),
         }
         return rec
 
+
+    def get_usgs_site_id(self, alternate_ids: list[dict]) -> str | None:
+        """
+        Extracts the USGS site ID from the alternate IDs if available.
+        Chooses the first USGS site ID alphabetically if multiple are available.
+        If multiple USGS site IDs are available a warning is logged.
+
+        Parameters
+        ----------
+        alternate_ids : list[dict]
+            List of alternate ID records, each containing an "organization" and "id" key.
+
+        Returns
+        -------
+        str | None
+            The USGS site ID if available, otherwise None.
+        """
+        usgs_ids = [alt_id["id"] for alt_id in alternate_ids if alt_id["relation"] == "same_as" and alt_id["organization"].lower() == "usgs"]
+        sorted_usgs_ids = sorted(usgs_ids)
+        if len(sorted_usgs_ids) > 1:
+            self.warn(f"Multiple USGS site IDs found: {sorted_usgs_ids}. Using {sorted_usgs_ids[0]}")
+        return sorted_usgs_ids[0] if sorted_usgs_ids else None
+
+
+    def get_alternate_site_id(self, alternate_ids: list[dict]) -> str | None:
+        """
+        Extracts an alternate site ID from the alternate IDs if available.
+        Chooses the first alternate site ID alphabetically if multiple are available.
+        If multiple alternate site IDs are available a warning is logged.
+
+        Parameters
+        ----------
+        alternate_ids : list[dict]
+            List of alternate ID records, each containing an "organization" and "id" key.
+
+        Returns
+        -------
+        str | None
+            The alternate site ID if available, otherwise None.
+        """
+        alt_ids = [alt_id["id"] for alt_id in alternate_ids if alt_id["relation"] == "same_as" and alt_id["organization"].lower() != "usgs"]
+        sorted_alt_ids = sorted(alt_ids)
+        if len(sorted_alt_ids) > 1:
+            self.warn(f"Multiple alternate site IDs found: {sorted_alt_ids}. Using {sorted_alt_ids[0]}")
+        return sorted_alt_ids[0] if sorted_alt_ids else None
+
+
+    def get_formation(self, formation: dict) -> str | None:
+        """
+        Extracts the formation name from the formation record if available.
+
+        Parameters
+        ----------
+        formation : dict
+            The formation record containing a "name" key.
+
+        Returns
+        -------
+        str | None
+            The formation name if available, otherwise None.
+        """
+        if formation is None or len(formation.keys()) == 0:
+            return None
+        else:
+            return formation.get("description")
+        
 
 class NMBGMRAnalyteTransformer(AnalyteTransformer):
     source_tag = "NMBGMR"
