@@ -69,9 +69,9 @@ def _make_url(collection :str) -> str:
     str
         The URL for the specified collection.
     """
-    # url = f"https://ocotillo-api.newmexicowaterdata.org/ogcapi/collections/{collection}"
+    url = f"https://ocotillo-api.newmexicowaterdata.org/ogcapi/collections/{collection}"
     # for testing a locally hosted server
-    url = f"http://localhost:8000/ogcapi/collections/{collection}"
+    # url = f"http://localhost:8000/ogcapi/collections/{collection}"
     return url
 
 
