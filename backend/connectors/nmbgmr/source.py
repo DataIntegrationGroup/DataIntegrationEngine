@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # ===============================================================================
+from dotenv import load_dotenv
 import os
 from typing import TYPE_CHECKING
 
@@ -54,6 +55,7 @@ if TYPE_CHECKING:
 # Instead, catch timeout and other exceptions and retry the request up to 7 times with a delay between retries.
 
 TIMEOUT=15*60
+load_dotenv()
 
 def _make_url(collection :str) -> str:
     """
