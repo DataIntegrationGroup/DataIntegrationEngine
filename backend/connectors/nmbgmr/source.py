@@ -255,6 +255,8 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
             List of water level records for the specified sites.
         """
         all_records = []
+        if not isinstance(site_records, list):
+             site_records = [site_records]
         for site_record in site_records:
             # groundwater levels need to be extracted one site at a time
             # while slow it's not a big concern because this is run at night on a regaular
