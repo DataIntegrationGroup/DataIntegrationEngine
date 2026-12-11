@@ -45,7 +45,6 @@ from backend.source import (
     get_analyte_search_param,
     make_site_list,
 )
-from backend.exceptions import PartialOrNoDataError
 if TYPE_CHECKING:
     from backend.record import SiteRecord
 
@@ -268,9 +267,9 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
             self.log(f"Fetching records for site: {site_record.id}")
             url = _make_url(f"manual_waterlevels/locations/{site_record.id}")
 
-            try:
-                site_observation_records = self._execute_json_request(url, tag="", timeout=TIMEOUT)
-            except PartialOrNoDataError as e:
+            site_observation_records = self._execute_json_request(url, tag="", timeout=TIMEOUT, allow_empty=True)
+
+            if site_observation_records is None:
                 """
                 Developer's note
 
@@ -281,15 +280,10 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
                 least shouldn't, be the case), the
                 /collections/manual_waterlevels/locations/{locId} endpoint
                 should return a 204 status code.
-                
-                _execute_json_request will raise an exception on a 204 status
-                code when it tries to parse the response with resp.json(), so
-                even though no error is encountered at the HTTP level, an
-                exception will still be raised when trying to parse the empty
-                response as JSON. This catches that and continues without
-                failing the entire process.
+
+                _execute_json_request returns None if the status code is 204
                 """
-                self.warn(f"Failed to fetch records for site {site_record.id}: {e}")
+                self.warn(f"No data for site {site_record.id} (204 No Content)")
                 continue
 
             # extract lists and then stitch them together to form a complete time series
