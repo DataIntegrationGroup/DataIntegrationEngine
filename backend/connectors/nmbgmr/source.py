@@ -124,8 +124,17 @@ class NMBGMRSiteSource(BaseSiteSource):
         sites = self._execute_json_request(
             _make_url(f"{self.collection}/locations"), params, tag="features", timeout=TIMEOUT
         )
+        water_well_sites = self.restrict_sites_to_water_wells(sites)
 
-        return sites
+        return water_well_sites
+
+
+    def restrict_sites_to_water_wells(self, sites: list[dict]) -> list[dict]:
+        """
+        Manual water levels are restricted to water wells, but any thing_type
+        can be present in the sites list for water chemistry.
+        """
+        return [site for site in sites if site.get("thing_type") == "water well"]
 
 
 class NMBGMRAnalyteSource(BaseAnalyteSource):
