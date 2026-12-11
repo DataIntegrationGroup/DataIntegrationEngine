@@ -55,6 +55,13 @@ class TestChemistryConversions:
         val, factor, _ = _c(conv, 1000, "ppb", "mg/L", die="arsenic")
         assert factor == 0.001 and val == pytest.approx(1.0)
 
+    @pytest.mark.parametrize("src", ["SiO2", "Silica", "SILICA"])
+    @pytest.mark.parametrize("in_u", ["mg/L", "mg/l", "ppm"])
+    def test_silica_as_sio2_passes_through(self, conv, src, in_u):
+        # Every source reports silica as SiO2, so no Si -> SiO2 factor applies.
+        val, factor, warn = _c(conv, 25, in_u, "mg/L", src=src, die="silica")
+        assert (val, factor, warn) == (25.0, 1.0, "")
+
     def test_ppm_to_mgl_identity(self, conv):
         val, factor, _ = _c(conv, 5, "ppm", "mg/L", die="calcium")
         assert factor == 1.0 and val == 5.0
