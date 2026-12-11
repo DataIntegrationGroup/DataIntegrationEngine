@@ -46,7 +46,7 @@ from backend.source import (
 )
 from backend.exceptions import PartialOrNoDataError
 if TYPE_CHECKING:
-    from build.lib.backend.record import SiteRecord
+    from backend.record import SiteRecord
 
 
 # Set timeout to 15 minutes for analyte and water level requests since some sites have a large number of records and the NMBGMR API can be slow to respond.
