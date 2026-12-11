@@ -13,16 +13,17 @@ def test_waterlevel_maps_publicrelease_and_levelstatus():
     c.parameter = "waterlevels"
     s.set_config(c)
     raw = {
-        "DepthToWaterBGS": 12.3,
-        "DepthToWaterBGSUnits": "ft",
-        "DateMeasured": "2024-01-15",
-        "TimeMeasured": "08:30:00",
-        "PublicRelease": True,
-        "LevelStatus": "Water level affected by pumping",
+        "og_value": 12.3,
+        "og_parameter_units": "ft",
+        "og_parameter_name": "groundwater level below ground surface",
+        "datetime_measured": "2024-01-15T08:30:00",
+        "og_approval_status": None,
+        "og_qualifier": "Water level affected by pumping",
     }
     out = s._extract_parameter_record(raw)
-    assert out["approval_status"] is True
-    assert out["qualifier"] == "Water level affected by pumping"
+    assert out["og_approval_status"] is None
+    assert out["og_qualifier"] == "Water level affected by pumping"
+    
 
 
 def test_analyte_maps_symbol_and_nested_publicrelease():

@@ -68,9 +68,9 @@ def _make_url(collection :str) -> str:
     str
         The URL for the specified collection.
     """
-    url = f"https://ocotillo-api.newmexicowaterdata.org/ogcapi/collections/{collection}"
+    # url = f"https://ocotillo-api.newmexicowaterdata.org/ogcapi/collections/{collection}"
     # for testing a locally hosted server
-    # url = f"http://localhost:8000/ogcapi/collections/{collection}"
+    url = f"http://localhost:8000/ogcapi/collections/{collection}"
     return url
 
 
@@ -209,8 +209,8 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
         record[SOURCE_PARAMETER_NAME] = record["og_parameter_name"]
         record[SOURCE_PARAMETER_UNITS] = record["og_parameter_units"]
         # approval status not implemented and reported yet
-        record[APPROVAL_STATUS] = None
-        record[QUALIFIER] = record["qualifier"]
+        record[APPROVAL_STATUS] = record["og_approval_status"]
+        record[QUALIFIER] = record["og_qualifier"]
         return record
 
     def _extract_terminal_record(self, records, position):
@@ -278,7 +278,8 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
                     "og_parameter_units": "ft",
                     "og_parameter_name": "groundwater level below ground surface",
                     # approval_status: TODO
-                    "qualifier": reason
+                    "og_approval_status": None,
+                    "og_qualifier": reason
                 })
 
         return all_records
