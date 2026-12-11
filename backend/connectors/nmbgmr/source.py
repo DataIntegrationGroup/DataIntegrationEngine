@@ -44,6 +44,7 @@ from backend.source import (
     get_analyte_search_param,
     make_site_list,
 )
+from backend.exceptions import PartialOrNoDataError
 if TYPE_CHECKING:
     from build.lib.backend.record import SiteRecord
 
@@ -263,7 +264,30 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
             # cadence via orchestration
             self.log(f"Fetching records for site: {site_record.id}")
             url = _make_url(f"manual_waterlevels/locations/{site_record.id}")
-            site_observation_records = self._execute_json_request(url, tag="", timeout=TIMEOUT)
+
+            try:
+                site_observation_records = self._execute_json_request(url, tag="", timeout=TIMEOUT)
+            except PartialOrNoDataError as e:
+                """
+                Developer's note
+
+                Querying /collections/manual_waterlevels/locations grabs wells
+                if and only if they have manual waterlevels. This means that
+                every single well (site_record) must have coverages. That being
+                said, if there is no data for a location (which can't, or at
+                least shouldn't, be the case), the
+                /collections/manual_waterlevels/locations/{locId} endpoint
+                should return a 204 status code.
+                
+                _execute_json_request will raise an exception on a 204 status
+                code when it tries to parse the response with resp.json(), so
+                even though no error is encountered at the HTTP level, an
+                exception will still be raised when trying to parse the empty
+                response as JSON. This catches that and continues without
+                failing the entire process.
+                """
+                self.warn(f"Failed to fetch records for site {site_record.id}: {e}")
+                continue
 
             # extract lists and then stitch them together to form a complete time series
             datetimes = site_observation_records["coverages"][0]["domain"]["axes"]["t"]["values"]
