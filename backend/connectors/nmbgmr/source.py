@@ -77,6 +77,25 @@ def _make_url(collection :str) -> str:
     return url
 
 
+def make_analyte_qualifier_pairs(analytes: list[str]) -> str:
+    """
+    Make a string of comma-separated analyte and qualifier pairs. Such as
+    "Ca,Ca qualifier,Mg,Mg qualifier"
+
+    Parameters
+    ----------
+    analytes : list[str]
+        A list of analytes for which to make the pairs.
+
+    Returns
+    -------
+    str
+        A string of comma-separated analyte and qualifier pairs.
+    """
+    qualifiers = [f"{analyte} qualifier" for analyte in analytes]
+    analyte_qualifier_pairs = zip(analytes, qualifiers)
+    return ",".join([f"{analyte},{qualifier}" for analyte, qualifier in analyte_qualifier_pairs])
+
 class NMBGMRSiteSource(BaseSiteSource):
     chunk_size = 10
     bounding_polygon = NM_STATE_BOUNDING_POLYGON
@@ -107,12 +126,11 @@ class NMBGMRSiteSource(BaseSiteSource):
             params["parameter-name"] = "groundwater level below ground surface,groundwater level reason"
         else:
             self.collection = "water_chemistry"
-            
-            # TODO: map the analyte parameter to the corresponding /water_chemistry
-            # EDR analyte and its qualifier
-            params["parameter"] = get_analyte_search_param(
+            analytes = get_analyte_search_param(
                 self.config.parameter, NMBGMR_ANALYTE_MAPPING
             )
+            parameter_name = make_analyte_qualifier_pairs(analytes)
+            params["parameter-name"] = parameter_name
             
 
         """
@@ -134,71 +152,108 @@ class NMBGMRSiteSource(BaseSiteSource):
         Manual water levels are restricted to water wells, but any thing_type
         can be present in the sites list for water chemistry.
         """
-        return [site for site in sites if site.get("thing_type") == "water well"]
+        return [site for site in sites if site.get("properties", {}).get("thing_type") == "water well"]   
 
 
 class NMBGMRAnalyteSource(BaseAnalyteSource):
     def __init__(self):
         super().__init__(transformer=NMBGMRAnalyteTransformer())
 
-    def get_records(self, site_record):
-        analyte = get_analyte_search_param(
+    def get_records(self, site_records: "list[SiteRecord] | SiteRecord") -> list[dict]:
+        analytes = get_analyte_search_param(
             self.config.parameter, NMBGMR_ANALYTE_MAPPING
         )
+        params = {"parameter-name": make_analyte_qualifier_pairs(analytes)}
 
-        records = self._execute_json_request(
-            _make_url("waterchemistry"),
-            params={
-                "pointid": ",".join(make_site_list(site_record)),
-                "analyte": analyte,
-            },
-            tag="",
-            timeout=TIMEOUT
-        )
+        all_records = []
 
-        records_sorted_by_pointid = {}
-        for pointid in records.keys():
-            records_sorted_by_pointid[pointid] = records[pointid][analyte]
+        if not isinstance(site_records, list):
+            site_records = [site_records]
 
-        return records_sorted_by_pointid
+        for site_record in site_records:
+            # observations need to be extracted one site at a time
+            # while slow it's not a big concern because this is run at night on a regaular
+            # cadence via orchestration
+            self.log(f"Fetching records for site: {site_record.id}")
+            url = _make_url(f"water_chemistry/locations/{site_record.id}")
+
+            site_observation_records = self._execute_json_request(url, params=params, tag="", timeout=TIMEOUT, allow_empty=True)
+
+            if site_observation_records is None:
+                """
+                Developer's note
+
+                Querying /collections/water_chemistry/locations?parameter-name=<analyte>,<analyte> qualifier grabs wells
+                if and only if they have those analytes. This means that
+                every single well (site_record) must have coverages. That being
+                said, if there is no data for a location (which can't, or at
+                least shouldn't, be the case), the
+                /collections/water_chemistry/locations/{locId}?parameter-name=<analyte>,<analyte> qualifier endpoint
+                should return a 204 status code.
+
+                _execute_json_request returns None if the status code is 204
+                """
+                self.warn(f"No data for site {site_record.id} (204 No Content)")
+                continue
+
+            for analyte in analytes:
+                # extract lists and then stitch them together to form a complete time series
+                datetimes = site_observation_records["coverages"][0]["domain"]["axes"]["t"]["values"]
+                observations = site_observation_records["coverages"][0]["ranges"][analyte]["values"]
+                qualifiers = site_observation_records["coverages"][0]["ranges"][f"{analyte} qualifier"]["values"]
+                unit = site_observation_records["parameters"][analyte]["unit"]["symbol"]
+
+                for dt, observation, qualifier in zip(datetimes, observations, qualifiers):
+                    all_records.append({
+                        "id": site_record.id,
+                        "og_value": observation,
+                        "datetime_measured": dt,
+                        "og_parameter_units": unit,
+                        "og_parameter_name": analyte,
+                        # approval_status: TODO
+                        "og_approval_status": None,
+                        "og_qualifier": qualifier
+                    })
+
+        return all_records
+
 
     def _extract_site_records(self, records, site_record):
-        return records.get(site_record.id, [])
+        return [ri for ri in records if ri["id"] == site_record.id]
 
     def _extract_source_parameter_units(self, records):
-        return [r["Units"] for r in records]
+        return [r["og_parameter_units"] for r in records]
 
     def _extract_terminal_record(self, records, position):
-        record = get_terminal_record(records, "info.CollectionDate", position=position)
+        record = get_terminal_record(records, "datetime_measured", position=position)
         return {
-            "value": record["SampleValue"],
-            "datetime": record["info"]["CollectionDate"],
-            "source_parameter_units": record["Units"],
-            "source_parameter_name": record["AnalyteMeaning"],
+            "value": record["og_value"],
+            "datetime": record["datetime_measured"],
+            "source_parameter_units": record["og_parameter_units"],
+            "source_parameter_name": record["og_parameter_name"],
         }
 
     def _extract_source_parameter_results(self, records):
-        return [r["SampleValue"] for r in records]
+        return [r["og_value"] for r in records]
 
     def _extract_parameter_dates(self, records: list) -> list:
-        return [r["info"]["CollectionDate"] for r in records]
+        return [r["datetime_measured"] for r in records]
 
     def _extract_source_parameter_names(self, records: list) -> list:
-        return [r["AnalyteMeaning"] for r in records]
+        return [r["og_parameter_name"] for r in records]
 
     def _extract_parameter_record(self, record):
         record[PARAMETER_NAME] = self.config.parameter
-        record[PARAMETER_VALUE] = record["SampleValue"]
+        record[PARAMETER_VALUE] = record["og_value"]
         record[PARAMETER_UNITS] = self.config.analyte_output_units
-        record[DT_MEASURED] = record["info"]["CollectionDate"]
-        record[SOURCE_PARAMETER_NAME] = record["AnalyteMeaning"]
-        record[SOURCE_PARAMETER_UNITS] = record["Units"]
-        # Symbol is the result qualifier (e.g. "<" below detection); PublicRelease
-        # (release/approval flag) lives on the nested sample info.
-        record[APPROVAL_STATUS] = (record.get("info") or {}).get("PublicRelease")
-        record[QUALIFIER] = record.get("Symbol") or None
+        record[DT_MEASURED] = record["datetime_measured"]
+        record[SOURCE_PARAMETER_NAME] = record["og_parameter_name"]
+        record[SOURCE_PARAMETER_UNITS] = record["og_parameter_units"]
+        # approval status not implemented and reported yet
+        record[APPROVAL_STATUS] = record["og_approval_status"]
+        record[QUALIFIER] = record["og_qualifier"]
 
-        return record
+        return record   
 
 
 class NMBGMRWaterLevelSource(BaseWaterLevelSource):
