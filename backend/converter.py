@@ -106,7 +106,7 @@ class StandardUnitConverter:
             elif input_units == ppm:
                 conversion_factor = 1.0
             elif input_units == output_units:
-                if source_parameter_name in ["nitrate as n", "nitrate (as n)"]:
+                if source_parameter_name in ["nitrate as n", "nitrate (as n)", "no3(n)"]:
                     conversion_factor = 4.427
                 else:
                     conversion_factor = 1.0
