@@ -92,6 +92,15 @@ class TestParameterMapMatchesConnectorMappings:
             listed = agency in PARAMETER_SOURCE_MAP[parameter]["agencies"]
             assert listed == (analyte is not None), (parameter, analyte)
 
+        # And the other way: a parameter that lists this agency must have a
+        # mapping entry at all, or the connector fails at lookup. Water levels
+        # come from separate water-level sources, not the analyte mappings.
+        from backend.constants import ANALYTE_OPTIONS
+
+        for parameter in ANALYTE_OPTIONS:
+            if agency in PARAMETER_SOURCE_MAP[parameter]["agencies"]:
+                assert mapping.get(parameter) is not None, parameter
+
     def test_bor_cond_is_specific_conductance(self):
         # RISE names BOR "Cond" "Specific Conductance" (umhos/cm, at 25 C).
         from backend.connectors.mappings import BOR_ANALYTE_MAPPING
