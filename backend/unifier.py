@@ -36,8 +36,8 @@ def _site_wrapper(site_source, parameter_source, persister, config, raise_errors
 
         try:
             sites = site_source.read()
-        except (USGSRateLimitError, PartialOrNoDataError):
-            config.warn(incomplete_sites_record_msg)
+        except (USGSRateLimitError, PartialOrNoDataError) as e:
+            config.warn(f"{incomplete_sites_record_msg} Error: {e}")
             sites = []
 
         if not sites:
@@ -82,14 +82,16 @@ def _site_wrapper(site_source, parameter_source, persister, config, raise_errors
                     for future in as_completed(futures):
                         try:
                             results_by_chunk[futures[future]] = future.result()
-                        except (USGSRateLimitError, PartialOrNoDataError):
+                        except (USGSRateLimitError, PartialOrNoDataError) as e:
+                            config.warn(f"{incomplete_parameter_record_msg} Error: {e}")
                             aborted = True
                             break
             else:
                 for i, spec in enumerate(chunk_specs):
                     try:
                         results_by_chunk[i] = _fetch(spec)
-                    except (USGSRateLimitError, PartialOrNoDataError):
+                    except (USGSRateLimitError, PartialOrNoDataError) as e:
+                        config.warn(f"{incomplete_parameter_record_msg} Error: {e}")
                         aborted = True
                         break
 
@@ -98,7 +100,6 @@ def _site_wrapper(site_source, parameter_source, persister, config, raise_errors
                 persister.sites = persister.sites[:initial_sites_len]
                 persister.timeseries = persister.timeseries[:initial_timeseries_len]
                 persister.records = persister.records[:initial_records_len]
-                config.warn(incomplete_parameter_record_msg)
             else:
                 for results in results_by_chunk:
                     if use_summarize:
