@@ -197,6 +197,11 @@ class NMBGMRAnalyteSource(BaseAnalyteSource):
                 continue
 
             for analyte in analytes:
+                # this shouldn't happen, but if an analyte is missing from a range we should skip it, otherwise we'll encounter errors
+                if analyte not in site_observation_records["coverages"][0]["ranges"]:
+                    self.warn(f"Missing analyte {analyte} for site {site_record.id}, skipping")
+                    continue
+
                 # extract lists and then stitch them together to form a complete time series
                 datetimes = site_observation_records["coverages"][0]["domain"]["axes"]["t"]["values"]
                 observations = site_observation_records["coverages"][0]["ranges"][analyte]["values"]
