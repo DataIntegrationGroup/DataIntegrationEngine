@@ -70,9 +70,17 @@ class TestChemistryConversions:
         val, factor, _ = _c(conv, 42, "mg/L", "mg/L", die="sulfate")
         assert factor == 1.0 and val == 42.0
 
-    def test_nitrate_as_n_source_name_rescales_even_when_units_match(self, conv):
-        # source reports "nitrate as n" already in mg/L -> still needs the 4.427
-        val, factor, _ = _c(conv, 10, "mg/L", "mg/L", src="nitrate as n", die="nitrate")
+    @pytest.mark.parametrize(
+        "src",
+        [
+            "nitrate as n",
+            # NMBGMR's water_chemistry collection names nitrate-as-N "NO3(N)"
+            "NO3(N)",
+        ],
+    )
+    def test_nitrate_as_n_source_name_rescales_even_when_units_match(self, conv, src):
+        # source reports nitrate as N already in mg/L -> still needs the 4.427
+        val, factor, _ = _c(conv, 10, "mg/L", "mg/L", src=src, die="nitrate")
         assert factor == 4.427 and val == pytest.approx(44.27)
 
 
