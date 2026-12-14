@@ -54,6 +54,7 @@ class TestPassthroughAndSpecial:
             "uS/cm @25C",  # WQP at 25 C
             "umho/cm",  # NMED DWB
             "CM-1",  # NMED DWB
+            "mg/L",  # NMED DWB, mislabeled: parameter is "CONDUCTIVITY @ 25 C UMHOS/CM"
             "umhos/cm",  # BOR RISE parameterUnit
             "�mhos/cm",  # BOR RISE result units (micro sign garbled)
         ],
