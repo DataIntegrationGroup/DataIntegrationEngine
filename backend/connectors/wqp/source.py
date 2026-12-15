@@ -70,15 +70,6 @@ def _wqp_characteristic_names(parameters) -> list:
     return names
 
 
-def _at_25c(record) -> bool:
-    """True when a WQP conductance result is on the standard 25 deg C basis:
-    either its temperature basis says so, or (when the basis is blank) its
-    unit carries the basis, as in "uS/cm @25C"."""
-    basis = (record.get("ResultTemperatureBasisText") or "").strip().lower()
-    unit = (record.get("ResultMeasure/MeasureUnitCode") or "").replace(" ", "").lower()
-    return basis == "25 deg c" or "@25c" in unit
-
-
 class _WQPMultiAnalyte:
     """Opt-in multi-analyte mode: fetch a source once for several analytes
     (characteristicName carries them all), then filter per analyte downstream so
@@ -224,10 +215,16 @@ class WQPParameterSource(_WQPMultiAnalyte, BaseParameterSource):
             return return_records
         elif self.config.parameter == SPECIFIC_CONDUCTANCE and len(clean_records) > 0:
             # specific conductance = measured at the standard 25 deg C
-            return [r for r in clean_records if _at_25c(r)]
+            return [
+                r for r in clean_records
+                if r["ResultTemperatureBasisText"].strip() in ["25 deg C", "25 Deg C"]
+            ]
         elif self.config.parameter == CONDUCTIVITY and len(clean_records) > 0:
             # conductivity = everything not measured at the standard 25 deg C
-            return [r for r in clean_records if not _at_25c(r)]
+            return [
+                r for r in clean_records
+                if r["ResultTemperatureBasisText"].strip() not in ["25 deg C", "25 Deg C"]
+            ]
         else:
             return clean_records
 
