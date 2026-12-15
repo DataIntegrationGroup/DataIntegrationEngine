@@ -267,7 +267,11 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
             self.log(f"Fetching records for site: {site_record.id}")
             url = _make_url(f"manual_waterlevels/locations/{site_record.id}")
 
-            site_observation_records = self._execute_json_request(url, tag="", timeout=TIMEOUT, allow_empty=True)
+            try:
+                site_observation_records = self._execute_json_request(url, tag="", timeout=TIMEOUT, allow_empty=True)
+            except Exception as e:    
+                self.warn(f"Failed to fetch records for site {site_record.id}: {e}")
+                continue
 
             if site_observation_records is None:
                 """
@@ -285,6 +289,7 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
                 """
                 self.warn(f"No data for site {site_record.id} (204 No Content)")
                 continue
+
 
             # extract lists and then stitch them together to form a complete time series
             datetimes = site_observation_records["coverages"][0]["domain"]["axes"]["t"]["values"]
