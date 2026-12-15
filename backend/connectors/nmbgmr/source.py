@@ -381,11 +381,17 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
             self.log(f"Fetching records for site: {site_record.id}")
             url = _make_url(f"manual_waterlevels/locations/{site_record.id}")
 
-            try:
-                site_observation_records = self._execute_json_request(url, tag="", timeout=TIMEOUT, allow_empty=True)
-            except Exception as e:    
-                self.warn(f"Failed to fetch records for site {site_record.id}: {e}")
-                continue
+            """
+            Developer's note:
+
+            A failure for a single site stops the entire extraction process for
+            NMBGMR data. This raises a PartialOrNoDataError exception in 
+            backend/unifier.py::_site_wrapper. Not have a try/catch statement
+            here maintains the old behavior. If this is to be changed with a 
+            try/catch statement and a warning log then we'd need to ensure that
+            the log will get captured appropriately by the orchestration system.
+            """
+            site_observation_records = self._execute_json_request(url, tag="", timeout=TIMEOUT, allow_empty=True)
 
             if site_observation_records is None:
                 """
