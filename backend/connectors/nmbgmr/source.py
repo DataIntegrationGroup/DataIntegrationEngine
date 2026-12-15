@@ -159,6 +159,13 @@ class NMBGMRAnalyteSource(BaseAnalyteSource):
     def __init__(self):
         super().__init__(transformer=NMBGMRAnalyteTransformer())
 
+    def _clean_records(self, records):
+        """
+        Skip records that were not analyzed on the specific date. Those are always
+        returned as None.
+        """
+        return [r for r in records if r["og_qualifier"] != "Not analyzed on this date" and r["datetime_measured"] is not None]
+
     def get_records(self, site_records: "list[SiteRecord] | SiteRecord") -> list[dict]:
         analytes = get_analyte_search_param(
             self.config.parameter, NMBGMR_ANALYTE_MAPPING
@@ -262,6 +269,7 @@ class NMBGMRAnalyteSource(BaseAnalyteSource):
 
 
 class NMBGMRWaterLevelSource(BaseWaterLevelSource):
+
     def __init__(self):
         super().__init__(transformer=NMBGMRWaterLevelTransformer())
 
