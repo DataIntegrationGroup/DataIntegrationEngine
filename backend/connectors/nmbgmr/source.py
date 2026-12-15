@@ -217,7 +217,11 @@ class NMBGMRAnalyteSource(BaseAnalyteSource):
             self.log(f"Fetching records for site: {site_record.id}")
             url = _make_url(f"water_chemistry/locations/{site_record.id}")
 
-            site_observation_records = self._execute_json_request(url, params=params, tag="", timeout=TIMEOUT, allow_empty=True)
+            try:
+                site_observation_records = self._execute_json_request(url, params=params, tag="", timeout=TIMEOUT, allow_empty=True)
+            except Exception as e:
+                self.warn(f"Failed to fetch records for site {site_record.id}: {e}")
+                continue
 
             if site_observation_records is None:
                 """
