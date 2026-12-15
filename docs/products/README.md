@@ -200,6 +200,8 @@ pairs of points, so a few outliers don't skew it. See [References](#references).
 - `nm_carbonate_summary`
 - `nm_ph_summary`
 - `nm_silica_summary`
+- `nm_conductivity_summary`
+- `nm_specific_conductance_summary`
 
 ## ogc_timeseries
 
@@ -221,6 +223,8 @@ pairs of points, so a few outliers don't skew it. See [References](#references).
 - `nm_carbonate_timeseries`
 - `nm_ph_timeseries`
 - `nm_silica_timeseries`
+- `nm_conductivity_timeseries`
+- `nm_specific_conductance_timeseries`
 
 ## ogc_water_type
 

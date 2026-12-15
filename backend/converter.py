@@ -81,7 +81,15 @@ class StandardUnitConverter:
         if die_parameter_name == "ph":
             conversion_factor = 1.0
         elif die_parameter_name in ["conductivity", "specific_conductance"]:
-            if input_units in ["μmhos/cm", "umho/cm", "cm-1", "micromhos per centimeter", "mg/l", "su", "us/cm", "us/cm @25c", "µs/cm", "μs/cm"]:
+            # 1 umho/cm == 1 uS/cm. "�mhos/cm" is BOR RISE's umhos/cm: its
+            # API sends the micro sign as a U+FFFD replacement character.
+            # "mg/l" is assumed to be a data entry error: NMED DWB reports it
+            # for parameter 49, which is named "CONDUCTIVITY @ 25 C UMHOS/CM".
+            if input_units in [
+                "μmhos/cm", "µmhos/cm", "umhos/cm", "�mhos/cm", "umho/cm",
+                "cm-1", "micromhos per centimeter", "mg/l", "su",
+                "us/cm", "us/cm @25c", "µs/cm", "μs/cm",
+            ]:
                 conversion_factor = 1.0
         elif output_units == mgl:
             if input_units in ["mg/l caco3", "mg/l caco3**"]:

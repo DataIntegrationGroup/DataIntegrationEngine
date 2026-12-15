@@ -194,7 +194,7 @@ ALK
 P ALK
 pH
 Color
-Cond    <-- "Electrical Conductactivity" specifies "Measurement of Electrical conductivity at 25 degrees C." This will therefore be used for "conductivity" but not "Specific Conductance" 
+Cond    <-- RISE names this parameter "Specific Conductance" (umhos/cm), but neither the parameter, catalog items nor results state a temperature basis or method, so it maps to "conductivity", not "specific conductance"
 Br
 Cl
 CN
