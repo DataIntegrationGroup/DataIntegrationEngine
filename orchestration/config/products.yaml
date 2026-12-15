@@ -535,9 +535,9 @@ products:
     sources:
       exclude: []
 
-  # Conductivity is conductance not reported at the standard 25 C: ISC Seven
-  # Rivers' field "Specific Conductance" and WQP results without a 25 C
-  # temperature basis. Readings at 25 C are in nm_specific_conductance_*.
+  # Conductivity is conductance not reported at the standard 25 C: BOR "Cond"
+  # (no temperature basis given), ISC Seven Rivers' field "Specific
+  # Conductance" and WQP results without a 25 C temperature basis. Readings at 25 C are in nm_specific_conductance_*.
   - id: nm_conductivity_summary
     parameter: conductivity
     output_type: ogc_summary
@@ -555,8 +555,8 @@ products:
     sources:
       exclude: []
 
-  # Specific conductance is conductance at the standard 25 C: BOR "Cond", AMP
-  # and ISC lab conductivity, NMED DWB, and WQP results with a 25 C basis.
+  # Specific conductance is conductance at the standard 25 C: AMP and ISC lab
+  # conductivity, NMED DWB, and WQP results with a 25 C basis.
   - id: nm_specific_conductance_summary
     parameter: specific_conductance
     output_type: ogc_summary

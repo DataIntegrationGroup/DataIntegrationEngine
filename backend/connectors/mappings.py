@@ -194,7 +194,7 @@ ALK
 P ALK
 pH
 Color
-Cond    <-- RISE names this parameter "Specific Conductance" (umhos/cm), i.e. measured at the standard 25 degrees C, so it maps to "specific conductance", not "conductivity"
+Cond    <-- RISE names this parameter "Specific Conductance" (umhos/cm), but neither the parameter, catalog items nor results state a temperature basis or method, so it maps to "conductivity", not "specific conductance"
 Br
 Cl
 CN
@@ -244,14 +244,14 @@ BOR_ANALYTE_MAPPING: dict = {
     CALCIUM: "Ca",
     CARBONATE: None,
     CHLORIDE: "Cl",
-    CONDUCTIVITY: None,
+    CONDUCTIVITY: "Cond",
     FLUORIDE: "F",
     MAGNESIUM: "Mg",
     NITRATE: "NO3",
     POTASSIUM: "K",
     SILICA: "SiO2",
     SODIUM: "Na",
-    SPECIFIC_CONDUCTANCE: "Cond",
+    SPECIFIC_CONDUCTANCE: None,
     SULFATE: "SO4",
     TDS: "TDS",
     URANIUM: "U",

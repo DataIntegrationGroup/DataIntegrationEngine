@@ -77,7 +77,7 @@ class TestParameterMapMatchesConnectorMappings:
     )
     def test_agency_listed_only_for_mapped_analytes(self, agency, mapping_name):
         # An agency should fetch an analyte exactly when its connector maps it,
-        # so a remap (e.g. BOR "Cond" -> specific_conductance) can't leave the
+        # so a remap (e.g. BOR "Cond" -> conductivity) can't leave the
         # parameter map pointing at a source with no mapping.
         from backend.connectors import mappings
 
@@ -101,9 +101,10 @@ class TestParameterMapMatchesConnectorMappings:
             if agency in PARAMETER_SOURCE_MAP[parameter]["agencies"]:
                 assert mapping.get(parameter) is not None, parameter
 
-    def test_bor_cond_is_specific_conductance(self):
-        # RISE names BOR "Cond" "Specific Conductance" (umhos/cm, at 25 C).
+    def test_bor_cond_is_conductivity(self):
+        # RISE names BOR "Cond" "Specific Conductance" but gives no temperature
+        # basis or method, so it is not assumed to be at 25 C.
         from backend.connectors.mappings import BOR_ANALYTE_MAPPING
 
-        assert BOR_ANALYTE_MAPPING["specific_conductance"] == "Cond"
-        assert BOR_ANALYTE_MAPPING["conductivity"] is None
+        assert BOR_ANALYTE_MAPPING["conductivity"] == "Cond"
+        assert BOR_ANALYTE_MAPPING["specific_conductance"] is None
