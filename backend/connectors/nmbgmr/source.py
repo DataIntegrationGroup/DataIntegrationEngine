@@ -17,7 +17,11 @@ from dotenv import load_dotenv
 import os
 from typing import TYPE_CHECKING
 
+from dlt.sources.helpers.rest_client.paginators import JSONLinkPaginator
+from jsonpath_ng.ext import parse
+
 from backend import get_bool_env_variable
+from backend.connectors._dlt import fetch_json_records
 from backend.connectors import NM_STATE_BOUNDING_POLYGON
 from backend.connectors.nmbgmr.transformer import (
     NMBGMRSiteTransformer,
@@ -54,6 +58,11 @@ if TYPE_CHECKING:
 # Instead, catch timeout and other exceptions and retry the request up to 7 times with a delay between retries.
 
 TIMEOUT=15*60
+
+
+# Page size requested from /water_wells/items (the server may cap it lower).
+SITES_ONLY_PAGE_LIMIT = 1000
+
 load_dotenv()
 
 def _make_url(collection :str) -> str:
@@ -101,6 +110,30 @@ class NMBGMRSiteSource(BaseSiteSource):
 
     def get_records(self):
         params = {}
+
+        """
+        Developer's note:
+
+        This fetches data from the /water_wells feature collection in the OcotilloAPI OGC API.
+        As of 12/15/2026 that does not report "usgs_site_id" or "alternate_site_id".
+        This would preclude explicit linking of water well records to external site identifiers
+        when making the well correlation product. These fields should be added to 
+        the /water_wells feature collection in the OcotilloAPI OGC API to enable this explicit linking.
+        """
+        if self.config.sites_only:
+            # /water_wells/items is an OGC API Features collection and pages its
+            # results; follow the rel="next" links so every well is returned.
+            # Build a new paginator for each call because it keeps cursor state.
+            url = _make_url("water_wells/items")
+            self.log(f"HTTP GET (paginated) source={self.tag} url={url}")
+            sites = fetch_json_records(
+                url,
+                params={"limit": SITES_ONLY_PAGE_LIMIT},
+                data_selector="features",
+                paginator=JSONLinkPaginator(next_url_path=parse("links[?rel='next'].href")),
+            )
+            return sites
+
 
         if self.config.parameter.lower() == "waterlevels":
             self.collection = "manual_waterlevels"
