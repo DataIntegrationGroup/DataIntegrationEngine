@@ -257,7 +257,7 @@ class BaseSource:
         raising). A final failure raises ``PartialOrNoDataError`` as before."""
         from backend.connectors._dlt import fetch_json
 
-        self.log(f"HTTP GET source={self.tag} url={url}")
+        self.log(f"HTTP GET source={self.tag} url={url} params={params}")
         return fetch_json(
             url,
             params=params,

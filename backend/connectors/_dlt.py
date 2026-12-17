@@ -43,6 +43,9 @@ def fetch_text(url: str, params: Optional[dict] = None, timeout: int = 30) -> st
         resp.raise_for_status()
     except requests.RequestException as e:
         raise PartialOrNoDataError(f"Request failed for {url}: {e}")
+    finally:
+        # close the per-call session so its sockets aren't leaked
+        client.session.close()
     return resp.text
 
 
@@ -74,6 +77,9 @@ def fetch_json(
         raise PartialOrNoDataError(f"Request failed for {url}: {e}")
     except ValueError as e:  # includes requests' JSONDecodeError
         raise PartialOrNoDataError(f"Invalid JSON from {url}: {e}")
+    finally:
+        # close the per-call session so its sockets aren't leaked
+        client.session.close()
     if tag and isinstance(obj, dict):
         return obj[tag]
     return obj
@@ -120,4 +126,7 @@ def fetch_json_records(
         raise PartialOrNoDataError(f"Request failed for {url}: {e}")
     except requests.RequestException as e:
         raise PartialOrNoDataError(f"Request failed for {url}: {e}")
+    finally:
+        # close the per-call session so its sockets aren't leaked
+        client.session.close()
     return records
