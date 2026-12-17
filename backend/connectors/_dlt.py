@@ -52,16 +52,23 @@ def fetch_json(
     tag: Optional[str] = None,
     headers: Optional[dict] = None,
     timeout: int = 900,
+    allow_empty: bool = False,
 ) -> object:
     """Single GET returning parsed JSON — the dlt replacement for the base
     ``_execute_json_request``. When *tag* is given and the payload is a dict,
     returns ``payload[tag]`` (e.g. ``"data"`` / ``"features"``). dlt's session
     retries transient errors; a final failure or bad JSON → ``PartialOrNoDataError``
-    so the unifier still skips the source gracefully."""
+    so the unifier still skips the source gracefully.
+
+    When *allow_empty* is true, a 204 No Content response returns ``None``
+    instead of raising. Leave it false for endpoints that should never answer
+    204, so an empty response still skips the source."""
     client = RESTClient(base_url="")
     try:
         resp = client.get(url, params=params, headers=headers, timeout=timeout)
         resp.raise_for_status()
+        if allow_empty and resp.status_code == 204:  # No Content
+            return None
         obj = resp.json()
     except requests.RequestException as e:
         raise PartialOrNoDataError(f"Request failed for {url}: {e}")

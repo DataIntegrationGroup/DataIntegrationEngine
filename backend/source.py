@@ -253,7 +253,8 @@ class BaseSource:
         thin delegate to ``fetch_json`` (lazy-imported to avoid a
         source ↔ connectors import cycle). ``max_retries`` is accepted for
         backward compatibility but unused; ``**kw`` may carry ``timeout`` /
-        ``headers``. A final failure raises ``PartialOrNoDataError`` as before."""
+        ``headers`` / ``allow_empty`` (return ``None`` on a 204 instead of
+        raising). A final failure raises ``PartialOrNoDataError`` as before."""
         from backend.connectors._dlt import fetch_json
 
         self.log(f"HTTP GET source={self.tag} url={url}")
@@ -263,6 +264,7 @@ class BaseSource:
             tag=tag,
             headers=kw.get("headers"),
             timeout=kw.get("timeout", 900),
+            allow_empty=kw.get("allow_empty", False),
         )
 
     def read(self, *args, **kw) -> list | None:
