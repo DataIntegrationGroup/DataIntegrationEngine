@@ -13,9 +13,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # ===============================================================================
+from datetime import datetime, time, timezone
 from dotenv import load_dotenv
 import os
 from typing import TYPE_CHECKING
+from zoneinfo import ZoneInfo
 
 from dlt.sources.helpers.rest_client.paginators import JSONLinkPaginator
 from jsonpath_ng.ext import parse
@@ -63,7 +65,40 @@ TIMEOUT=15*60
 # Page size requested from /water_wells/items (the server may cap it lower).
 SITES_ONLY_PAGE_LIMIT = 1000
 
+MOUNTAIN_TZ = ZoneInfo("America/Denver")
+
 load_dotenv()
+
+
+def _utc_to_mountain(dt: str | None) -> str | None:
+    """
+    Convert a UTC datetime string returned by the OcotilloAPI to Mountain
+    time (MST/MDT, depending on the date) formatted as "YYYY-MM-DD HH:MM:SS".
+
+    Naive datetimes are assumed to be UTC. A time of 00:00:00 is a placeholder
+    for an unknown time and is not converted. None is passed through so that
+    _clean_records can drop those records.
+
+    Parameters
+    ----------
+    dt : str | None
+        The UTC datetime string, e.g. "2024-01-15T15:30:00Z".
+
+    Returns
+    -------
+    str | None
+        The Mountain time datetime string, e.g. "2024-01-15 08:30:00".
+    """
+    if dt is None:
+        return None
+    parsed = datetime.fromisoformat(dt)
+    # a time of 00:00:00 is a placeholder for an unknown time, so leave it as-is
+    if parsed.time() == time(0, 0, 0):
+        return parsed.strftime("%Y-%m-%d %H:%M:%S")
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(MOUNTAIN_TZ).strftime("%Y-%m-%d %H:%M:%S")
+
 
 def _make_url(collection :str) -> str:
     """
@@ -426,7 +461,7 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
                 all_records.append({
                     "id": site_record.id,
                     "og_value": water_level,
-                    "datetime_measured": dt,
+                    "datetime_measured": _utc_to_mountain(dt),
                     "og_parameter_units": "ft",
                     "og_parameter_name": "groundwater level below ground surface",
                     # approval_status: TODO
