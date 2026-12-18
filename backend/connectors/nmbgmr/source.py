@@ -300,8 +300,7 @@ class NMBGMRAnalyteSource(BaseAnalyteSource):
                         "datetime_measured": dt,
                         "og_parameter_units": unit,
                         "og_parameter_name": analyte,
-                        # approval_status: TODO
-                        "og_approval_status": None,
+                        "og_approval_status": "approved",
                         "og_qualifier": qualifier
                     })
 
@@ -464,8 +463,7 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
                     "datetime_measured": _utc_to_mountain(dt),
                     "og_parameter_units": "ft",
                     "og_parameter_name": "groundwater level below ground surface",
-                    # approval_status: TODO
-                    "og_approval_status": None,
+                    "og_approval_status": "approved",
                     "og_qualifier": reason
                 })
 
