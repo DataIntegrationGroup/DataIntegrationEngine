@@ -28,11 +28,11 @@ def test_waterlevel_maps_publicrelease_and_levelstatus():
         "og_parameter_units": "ft",
         "og_parameter_name": "groundwater level below ground surface",
         "datetime_measured": "2024-01-15T08:30:00",
-        "og_approval_status": None,
+        "og_approval_status": "approved",
         "og_qualifier": "Water level affected by pumping",
     }
     out = s._extract_parameter_record(raw)
-    assert out["og_approval_status"] is None
+    assert out["og_approval_status"] == "approved"
     assert out["og_qualifier"] == "Water level affected by pumping"
     
 
@@ -53,7 +53,7 @@ def test_analyte_maps_qualifier_and_approval_status():
         "og_parameter_units": "mg/L",
         "og_parameter_name": "Ca",
         "datetime_measured": "2000-08-13",
-        "og_approval_status": None,
+        "og_approval_status": "approved",
         "og_qualifier": "Non-detect, below the detection limit",
     }
     out = s._extract_parameter_record(raw)
@@ -62,7 +62,7 @@ def test_analyte_maps_qualifier_and_approval_status():
     assert out[SOURCE_PARAMETER_NAME] == "Ca"
     assert out[SOURCE_PARAMETER_UNITS] == "mg/L"
     # approval status is not reported by the water_chemistry collection yet
-    assert out[APPROVAL_STATUS] is None
+    assert out[APPROVAL_STATUS] == "approved"
     assert out[QUALIFIER] == "Non-detect, below the detection limit"
 
 
@@ -74,11 +74,11 @@ def test_analyte_missing_qualifier_is_none():
         "og_parameter_units": "mg/L",
         "og_parameter_name": "Ca",
         "datetime_measured": "2000-08-13",
-        "og_approval_status": None,
+        "og_approval_status": "approved",
         "og_qualifier": None,
     }
     out = s._extract_parameter_record(raw)
-    assert out[APPROVAL_STATUS] is None and out[QUALIFIER] is None
+    assert out[APPROVAL_STATUS] == "approved" and out[QUALIFIER] is None
 
 
 def _coverage_response(analyte, unit, datetimes, values, qualifiers):
@@ -129,7 +129,7 @@ def test_analyte_get_records_flattens_coverage(monkeypatch):
             "datetime_measured": "2000-08-13",
             "og_parameter_units": "mg/L",
             "og_parameter_name": "Ca",
-            "og_approval_status": None,
+            "og_approval_status": "approved",
             "og_qualifier": None,
         },
         {
@@ -138,7 +138,7 @@ def test_analyte_get_records_flattens_coverage(monkeypatch):
             "datetime_measured": "2005-03-02",
             "og_parameter_units": "mg/L",
             "og_parameter_name": "Ca",
-            "og_approval_status": None,
+            "og_approval_status": "approved",
             "og_qualifier": "Non-detect, below the detection limit",
         },
     ]

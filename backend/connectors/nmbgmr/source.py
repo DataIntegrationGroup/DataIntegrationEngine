@@ -293,6 +293,7 @@ class NMBGMRAnalyteSource(BaseAnalyteSource):
                 qualifiers = site_observation_records["coverages"][0]["ranges"][f"{analyte} qualifier"]["values"]
                 unit = site_observation_records["parameters"][analyte]["unit"]["symbol"]
 
+                # TODO: after Ocotillo SBAC work is complete determine if og_approval_status is "approved" or a different value
                 for dt, observation, qualifier in zip(datetimes, observations, qualifiers):
                     all_records.append({
                         "id": site_record.id,
@@ -300,8 +301,7 @@ class NMBGMRAnalyteSource(BaseAnalyteSource):
                         "datetime_measured": dt,
                         "og_parameter_units": unit,
                         "og_parameter_name": analyte,
-                        # approval_status: TODO
-                        "og_approval_status": None,
+                        "og_approval_status": "approved",
                         "og_qualifier": qualifier
                     })
 
@@ -457,6 +457,7 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
             water_levels = site_observation_records["coverages"][0]["ranges"]["groundwater level below ground surface"]["values"]
             water_level_reasons = site_observation_records["coverages"][0]["ranges"]["groundwater level reason"]["values"]
 
+            # TODO: after Ocotillo SBAC work is complete determine if og_approval_status is "approved" or a different value
             for dt, water_level, reason in zip(datetimes, water_levels, water_level_reasons):
                 all_records.append({
                     "id": site_record.id,
@@ -464,8 +465,7 @@ class NMBGMRWaterLevelSource(BaseWaterLevelSource):
                     "datetime_measured": _utc_to_mountain(dt),
                     "og_parameter_units": "ft",
                     "og_parameter_name": "groundwater level below ground surface",
-                    # approval_status: TODO
-                    "og_approval_status": None,
+                    "og_approval_status": "approved",
                     "og_qualifier": reason
                 })
 
